@@ -150,6 +150,9 @@ async function scanWorkspace(root: string, stopAfter = Number.POSITIVE_INFINITY)
   const unsupported: string[] = [];
   const dirs = new Map<string, number | null>();
   const repos = new Set<string>();
+  // The workspace folder's own birth time goes under "", the path repos uses for it too (see baselineAt).
+  const rootInfo = await stat(root).catch(() => null);
+  if (rootInfo) dirs.set("", folderBirthtime(rootInfo));
   const queue = new Queue();
   queue.push({ path: root, depth: 0, mtimeMs: Number.POSITIVE_INFINITY, deferred: false });
   let visited = 0;

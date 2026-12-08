@@ -61,7 +61,7 @@ export interface ScannedFile {
 }
 
 export interface ScannedFolders {
-  // Folder birth times, null where the filesystem has none.
+  // Folder birth times, null where the filesystem has none. The workspace folder itself is "".
   dirs: ReadonlyMap<string, number | null>;
   repos: ReadonlySet<string>;
 }
@@ -83,13 +83,21 @@ export interface ScannedWorkspace extends ScannedFolders {
 // agent made in that first moment. Files changed and folders born within the slack before startedAt are
 // left out and judged by the end scan alone: such a file is new, and such a folder (an early git worktree
 // add) is new, which folds its new files. A folder with no trusted birth time stays, as it cannot be placed.
+// The exception is a workspace folder born within the slack: Paseo makes a new worktree workspace and starts
+// its first turn in the same second, so the whole checkout lands there. What the scan holds then came with
+// the workspace, so all of it is the baseline; only a file the agent wrote before the scan reached it is missed.
 export function baselineAt({ entries, complete, dirs }: ScannedWorkspace, startedAt: number): Baseline {
-  const from = startedAt - TURN_WINDOW_SLACK_MS;
+  const from = workspaceBornAt(dirs, startedAt) ? Number.POSITIVE_INFINITY : startedAt - TURN_WINDOW_SLACK_MS;
   return {
     revisions: new Map(entries.filter((entry) => entry.changedMs < from).map((entry) => [entry.path, entry.revision])),
     dirs: new Set([...dirs].filter(([, born]) => born === null || born < from).map(([dir]) => dir)),
     complete,
   };
+}
+
+function workspaceBornAt(dirs: ScannedFolders["dirs"], startedAt: number): boolean {
+  const born = dirs.get("");
+  return born != null && born >= startedAt - TURN_WINDOW_SLACK_MS;
 }
 
 // Files whose content changed during the turn, newest first. A file that was in the baseline
