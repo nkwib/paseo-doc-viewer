@@ -113,7 +113,7 @@ function App() {
     setHostClient({ openScreen } as any);
     return () => setHostClient(null);
   }, []);
-  const props = { host: {} as any, theme: theme as any, layout: { compact } as any, navigation: { openAgent: ({ agentId }: { agentId: string }) => { (window as any).__openedAgent = agentId; } } as any };
+  const props = { host: {} as any, theme: theme as any, layout: { compact } as any, openScreen: (input: OpenScreenInput) => openScreen(input), navigation: { openAgent: ({ agentId }: { agentId: string }) => { (window as any).__openedAgent = agentId; } } as any };
   return <QueryClientProvider client={query}>
     <nav style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>{["statement.pdf", "invoices.xlsx", "contract.docx", "deck.pptx", "tone.wav", "clip.mp4", "audible.webm", "animated.webp", "broken.pdf", "many.csv", "long.pdf", "report.pdf", "forecast.xlsx", "evals.jsonl", ".env"].map((file) => <button key={file} onClick={() => { setPath(file); setSiblings(undefined); setOpened(true); setBrowsing(false); setScreen("document"); }}>{file}</button>)}
       <button onClick={() => { setBrowsing(true); setScreen("document"); }}>Documents</button>

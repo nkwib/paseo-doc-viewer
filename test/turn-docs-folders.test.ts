@@ -37,7 +37,7 @@ async function turn(root: string, during: () => void) {
   await vi.waitUntil(() => scans.length > 0);
   await scans[0];
   during();
-  return service.turnEnded({ agent, turnId: "t1", outcome: { kind: "completed" }, timeline: [] }, host);
+  return service.turnEnded({ agent, turnId: "t1", outcome: { kind: "completed" } }, host);
 }
 
 const folderRows = (row: TurnDocsRow | null) => (row?.version === 2 ? row.data.groups : []);
@@ -201,7 +201,7 @@ describe("scans taken for turns", () => {
     expect((await scans[0]!).entries).toBe((await scans[1]!).entries);
     write("new.pdf");
     for (const [who, turnId] of [[agent, "t1"], [others, "t2"]] as const) {
-      const row = await service.turnEnded({ agent: who, turnId, outcome: { kind: "completed" }, timeline: [] }, host);
+      const row = await service.turnEnded({ agent: who, turnId, outcome: { kind: "completed" } }, host);
       expect(row!.data.files.map(({ path, status }) => [path, status])).toEqual([["new.pdf", "new"]]);
     }
   });

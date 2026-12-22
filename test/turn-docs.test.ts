@@ -385,7 +385,7 @@ describe("createTurnDocs", () => {
         service.turnStarted({ agent, turnId: "t1" }, host);
         clock += 4_000;
         const kind = outcome === "completed" ? { kind: "completed" as const } : { kind: "canceled" as const, reason: "user" };
-        return service.turnEnded({ agent, turnId: "t1", outcome: kind, timeline: [] }, host);
+        return service.turnEnded({ agent, turnId: "t1", outcome: kind }, host);
       },
     };
   }
@@ -423,6 +423,6 @@ describe("createTurnDocs", () => {
     expect(await h.turn()).toBeNull();
     expect(h.scans).toEqual([]);
     const service = createTurnDocs({ scan: async () => ({ entries: [file("a.pdf", T0 + 1)], complete: true, ...NO_FOLDERS }), enabled: async () => true, log: () => {} });
-    expect(await service.turnEnded({ agent, turnId: "x", outcome: { kind: "completed" }, timeline: [] }, { resolveRoot: async () => "/ws", append: async () => {} })).toBeNull();
+    expect(await service.turnEnded({ agent, turnId: "x", outcome: { kind: "completed" } }, { resolveRoot: async () => "/ws", append: async () => {} })).toBeNull();
   });
 });

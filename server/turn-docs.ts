@@ -1,10 +1,12 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { PluginLifecycleEvents } from "@getpaseo/plugin/server";
+import type { PluginHookAgent, PluginTurnOutcome } from "@getpaseo/plugin/server";
 import { baselineAt, changedDuringTurn, groupChanges, TURN_WINDOW_SLACK_MS, turnDocsRow, type Baseline, type ScannedFile, type ScannedWorkspace, type TurnDocsRow } from "../shared/turn-docs";
 
-type TurnStarted = PluginLifecycleEvents["agent.turn_started"];
-type TurnEnded = PluginLifecycleEvents["agent.turn_ended"];
+// Only the fields read here: SDK 0.16.0 added agent.background and agent.metadata and dropped turn_ended.timeline.
+type TurnAgent = Pick<PluginHookAgent, "id" | "workspaceId">;
+type TurnStarted = { agent: TurnAgent; turnId: string | null };
+type TurnEnded = { agent: TurnAgent; turnId: string | null; outcome: PluginTurnOutcome };
 
 // The daemon side of a hook call; the hook context carries the Paseo API.
 export interface TurnDocsHost {
