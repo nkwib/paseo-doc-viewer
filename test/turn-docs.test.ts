@@ -79,6 +79,18 @@ describe("baselineAt", () => {
     expect([...baseline.dirs]).toEqual(["old", "unknown"]);
     expect(baseline.complete).toBe(true);
   });
+
+  it("keeps all the start scan saw when the workspace folder itself was born from the slack before the start on", () => {
+    const from = T0 - TURN_WINDOW_SLACK_MS;
+    const entries = [file("old.pdf", from - 1, "r1"), file("data/early.pdf", from + 300, "r2")];
+    const baseline = (rootBorn: number | null) =>
+      baselineAt({ entries, complete: true, dirs: new Map([["", rootBorn], ["data", from + 300]]), repos: new Set([""]) }, T0);
+    const fresh = baseline(from + 200);
+    expect([...fresh.revisions.keys()]).toEqual(["old.pdf", "data/early.pdf"]);
+    expect(fresh.dirs.has("data")).toBe(true);
+    expect([...baseline(from - 1).revisions.keys()]).toEqual(["old.pdf"]);
+    expect([...baseline(null).revisions.keys()]).toEqual(["old.pdf"]);
+  });
 });
 
 describe("groupChanges", () => {

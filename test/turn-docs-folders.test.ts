@@ -140,6 +140,21 @@ describe("turn card folder rows on a real workspace", () => {
     expect(folderRows(row).map(({ reason, path, count }) => ({ reason, path, count }))).toEqual([{ reason: "checkout", path: "proj-wt", count: 2 }]);
   });
 
+  it("lists only the turn's own changes on the first turn of a workspace made just before it started", async ({ skip }) => {
+    // Paseo makes a worktree workspace and starts its first turn within the same second.
+    const { root, write } = workspace();
+    write(".git", "gitdir: ../repo/.git/worktrees/wt");
+    for (let index = 0; index < 20; index++) write(`data/page-${index}.pdf`);
+    write("notes.pdf");
+    skip(folderBirthtime(statSync(root)) === null, "this filesystem gives no folder birth times");
+    const row = await turn(root, () => {
+      write("report.pdf");
+      write("notes.pdf", "%PDF-1.4 edited");
+    });
+    expect(row!.version).toBe(1);
+    expect(row!.data.files.map(({ path, status }) => [path, status])).toEqual([["notes.pdf", "changed"], ["report.pdf", "new"]]);
+  });
+
   it("lists a new file in a folder that git init turned into a repository, not as a new checkout", async () => {
     const { root, write } = workspace();
     write("notes/plan.pdf");
