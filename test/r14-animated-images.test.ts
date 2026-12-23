@@ -89,11 +89,11 @@ describe("R14: animated WebP is transcoded to GIF for the mobile apps", () => {
     const served = await original(root, "animated.webp", "image/gif");
     expect(served.mimeType).toBe("image/gif");
     expect(served.bytes.subarray(0, 6).toString("latin1")).toBe("GIF89a");
-    const frames = await Animation.decode(served.bytes);
-    expect(frames.loopCount).toBe(-1);
+    const { frames, loopCount } = await Animation.decode(served.bytes);
+    expect(loopCount).toBe(Infinity);
     expect(frames.map((frame) => frame.duration)).toEqual([100, 100]);
-    expect([...frames[0].bitmap.subarray(0, 3)].map((value) => Math.round(value / 10))).toEqual([22, 3, 3]);
-    expect([...frames[1].bitmap.subarray(0, 3)].map((value) => Math.round(value / 10))).toEqual([3, 3, 22]);
+    expect([...frames[0].image.bitmap.subarray(0, 3)].map((value) => Math.round(value / 10))).toEqual([22, 3, 3]);
+    expect([...frames[1].image.bitmap.subarray(0, 3)].map((value) => Math.round(value / 10))).toEqual([3, 3, 22]);
   });
 
   it("serves an animated GIF unchanged when GIF is requested", async () => {

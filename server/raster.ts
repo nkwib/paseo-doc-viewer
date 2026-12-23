@@ -191,7 +191,7 @@ async function encodeFitted(image: Rgba, fit: Fit): Promise<{ mimeType: EncodedI
   if (!fit.jpeg || !isOpaque(image)) return { mimeType: "image/png", bytes: encodePng(image) };
   const jpeg = new Image(image.width, image.height);
   jpeg.bitmap = image.data;
-  return { mimeType: "image/jpeg", bytes: await jpeg.encodeJPEG(JPEG_QUALITY) };
+  return { mimeType: "image/jpeg", bytes: await jpeg.encodeJPEG({ quality: JPEG_QUALITY }) };
 }
 
 export async function fitRgba(image: Rgba, fit: Fit): Promise<EncodedImage> {

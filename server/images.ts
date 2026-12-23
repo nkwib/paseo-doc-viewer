@@ -1,6 +1,6 @@
 import heicDecoder from "heic-decode/lib.js";
 import libheif from "libheif-js/libheif-wasm/libheif-bundle.mjs";
-import { Animation, decode as decodeWithImagescript } from "imagescript";
+import { Animation, Image } from "imagescript";
 import UTIF from "utif2";
 import { matchesMagic, type MagicSignature } from "../shared/kinds";
 import { decodeGif, gifFrameCount, gifSize } from "./gif";
@@ -187,8 +187,7 @@ function webpFrameCount(bytes: Buffer): number {
 
 async function decodeWebp(bytes: Buffer): Promise<Rgba> {
   for (const { width, height } of webpImages(bytes.subarray(12))) assertDecodable(width, height);
-  const decoded = await decodeWithImagescript(bytes, true);
-  const { width, height, bitmap } = Array.isArray(decoded) ? decoded[0] : decoded;
+  const { width, height, bitmap } = await Image.decode(bytes);
   return { width, height, data: new Uint8Array(bitmap.buffer, bitmap.byteOffset, bitmap.byteLength) };
 }
 
