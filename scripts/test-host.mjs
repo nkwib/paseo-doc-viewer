@@ -146,8 +146,8 @@ try {
   passed("an actual fake-agent rewrite refreshes the open tab; deletion and restoration recover");
 
   const openWith = async (label) => {
-    if (web.openWith) return web.openWith("live.csv", label);
-    await page.getByRole("button", { name: "live.csv", exact: true }).click({ button: "right" });
+    if (web.openWith && label.includes(" \u2014 ")) return web.openWith("live.csv", label);
+    await (web.fileTab ? web.fileTab("live.csv") : page.getByRole("button", { name: "live.csv", exact: true })).click({ button: "right" });
     await page.getByRole("menuitem", { name: "Open with…", exact: true }).hover();
     await page.getByRole("menuitem", { name: label, exact: true }).click();
   };
