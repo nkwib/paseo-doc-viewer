@@ -32,7 +32,7 @@ async function deckThumbnail(root: string, path: string, width = 160) {
   return thumbnail;
 }
 
-const jpeg = async (width: number, height: number) => Buffer.from(await ((await decode(noisePng(width, height))) as Image).encodeJPEG(80));
+const jpeg = async (width: number, height: number) => Buffer.from(await ((await decode(noisePng(width, height))) as Image).encodeJPEG({ quality: 80 }));
 const wmf = Buffer.from([0xd7, 0xcd, 0xc6, 0x9a, 0, 0, 0, 0]);
 
 describe("pptx first-slide previews", () => {
@@ -46,7 +46,7 @@ describe("pptx first-slide previews", () => {
   });
 
   it("skip a saved picture of one color, as python-pptx saves, for slide 1's first picture or its title", async () => {
-    const white = Buffer.from(await ((await decode(solidPng(256, 192, [255, 255, 255]))) as Image).encodeJPEG(80));
+    const white = Buffer.from(await ((await decode(solidPng(256, 192, [255, 255, 255]))) as Image).encodeJPEG({ quality: 80 }));
     const root = workspace({
       "picture.pptx": await deckPptx([{ title: "Cover", body: "x", images: [noisePng(400, 300)] }], { name: "docProps/thumbnail.jpeg", data: white }),
       "titled.pptx": await deckPptx([{ title: "Q3 board update", body: "x", titlePlaceholder: true }], { name: "docProps/thumbnail.png", data: solidPng(256, 192, [30, 58, 95]) }),

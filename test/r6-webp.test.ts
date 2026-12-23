@@ -120,6 +120,12 @@ describe("R6: WebP renders as a decoded image", () => {
     });
   }
 
+  it("reports a lossy WebP cut off halfway as damaged", async () => {
+    const bytes = readFileSync(join(FIXTURES, "photo-lossy.webp"));
+    const root = workspace({ "cut.webp": bytes.subarray(0, bytes.length / 2) });
+    expect(errorCode(await failure(() => renderPage({ root, path: "cut.webp" }, { index: 0 })))).toBe("damaged");
+  });
+
   it("renders through a server bundle compiled and evaluated like Paseo", async () => {
     const bundle = await compileLikePaseo("server");
     const outside = createRequire(join(tmpdir(), "outside-plugin.cjs"));

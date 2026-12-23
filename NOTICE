@@ -31,8 +31,9 @@ them from npm with `npm ci` when the plugin is installed, and compiles them into
 the server bundle on the host. Versions are pinned in package-lock.json.
 License notes for packages with more than one license or with embedded code:
 
-- imagescript: offered under AGPL-3.0-or-later OR MIT. This plugin uses it
-  under the MIT License. Its THIRD_PARTY_NOTICES.md lists derived code.
+- imagescript: MIT. Its THIRD_PARTY_NOTICES.md and licenses folder cover the
+  code it derives from other projects, under the IJG, Apache-2.0, BSD, FreeType
+  and Unicode licenses among others.
 - jszip (dependency of mammoth): offered under MIT OR GPL-3.0-or-later. This
   plugin uses it under the MIT License.
 - libheif-js: LGPL-3.0. Used unmodified as published on npm, and replaceable

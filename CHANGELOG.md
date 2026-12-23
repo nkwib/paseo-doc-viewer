@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- A lossy WebP image cut off partway now reports that it is damaged, as lossless ones already did, instead of showing a partly broken picture.
+
 ### Fixed
 
 - On the first turn in a new worktree workspace, the card no longer lists every document in the checkout as New. Paseo creates the worktree and starts the turn less than a second later. The card used to count files that changed in the second before the turn started, so it could report "151 documents changed while this turn ran" even when the turn changed nothing. If the workspace folder itself was created in the second before the turn started, the card now omits the files it finds in that folder during the initial scan. It still lists files the turn writes or edits. If the agent writes a file before the scan reaches it, the card omits that file.
