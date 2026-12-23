@@ -1,14 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.8.1 (2026-12-23)
+
+The new worktree fix comes from [#26](https://github.com/nkwib/paseo-doc-viewer/pull/26) by [@HcaZreJ](https://github.com/HcaZreJ), and the filter chips fix from [#28](https://github.com/nkwib/paseo-doc-viewer/pull/28) by [@miirasol](https://github.com/miirasol). Thank you.
 
 ### Changed
 
 - A lossy WebP image cut off partway now reports that it is damaged, as lossless ones already did, instead of showing a partly broken picture.
+- Updates the libraries that read PDF, Word, Parquet, HEIC and WebP files. `imagescript` is now under the MIT License only.
 
 ### Fixed
 
 - On the first turn in a new worktree workspace, the card no longer lists every document in the checkout as New. Paseo creates the worktree and starts the turn less than a second later. The card used to count files that changed in the second before the turn started, so it could report "151 documents changed while this turn ran" even when the turn changed nothing. If the workspace folder itself was created in the second before the turn started, the card now omits the files it finds in that folder during the initial scan. It still lists files the turn writes or edits. If the agent writes a file before the scan reaches it, the card omits that file.
+- The filter chips in Documents wrap onto more lines in a narrow panel. They were in a row that scrolled sideways without a scrollbar, so the ones on the right were hard to reach with a mouse.
 
 ## 0.8.0 (2026-11-10)
 

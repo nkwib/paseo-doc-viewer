@@ -1,7 +1,7 @@
 {
   "name": "paseo-doc-viewer",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Read PDF and Office files, inspect spreadsheets and data, and send page or slide review notes to an agent.",
   "license": "MIT",
   "type": "module",
