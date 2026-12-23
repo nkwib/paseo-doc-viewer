@@ -1,5 +1,5 @@
 import { type PluginOpenScreenInput, type PluginWorkspacePanelProps, useRpc } from "@getpaseo/plugin/client";
-import { FlatList, Icon, ScrollView, TextInput } from "@getpaseo/plugin/client/react-native";
+import { FlatList, Icon, TextInput } from "@getpaseo/plugin/client/react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -320,13 +320,7 @@ function DocumentsList({
           {switchInline ? viewSwitch : null}
         </View>
         {switchInline ? null : <View style={{ marginHorizontal: styles.gutter }}>{viewSwitch}</View>}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0 }}
-          contentContainerStyle={{ gap: 6, paddingHorizontal: styles.gutter }}
-        >
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, paddingHorizontal: styles.gutter }}>
           {recent.data.needsReview > 0 || needsReview ? (
             <Chip
               theme={theme}
@@ -353,7 +347,7 @@ function DocumentsList({
               onPress={() => setGroup(chip.group)}
             />
           ))}
-        </ScrollView>
+        </View>
       </View>
       {tree && entries.length > 0 ? (
         <TreeActions
