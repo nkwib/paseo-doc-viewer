@@ -24,7 +24,7 @@ function workspace() {
 
 const agent = { id: "agent-1", workspaceId: "wks_1", parentAgentId: null, provider: "fake", cwd: "/ws", title: null };
 
-async function turn(root: string, during: () => void) {
+async function turn(root: string, during: () => void, agentCreatedAt: number | null = null) {
   const scans: Promise<unknown>[] = [];
   const scan = (dir: string, notBefore?: number) => {
     const result = scannedDocuments(dir, notBefore);
@@ -32,7 +32,7 @@ async function turn(root: string, during: () => void) {
     return result;
   };
   const service = createTurnDocs({ scan, enabled: async () => true, log: () => {} });
-  const host: TurnDocsHost = { resolveRoot: async () => root, append: async () => {} };
+  const host: TurnDocsHost = { resolveRoot: async () => root, agentCreatedAt: async () => agentCreatedAt, append: async () => {} };
   service.turnStarted({ agent, turnId: "t1" }, host);
   await vi.waitUntil(() => scans.length > 0);
   await scans[0];
@@ -140,17 +140,22 @@ describe("turn card folder rows on a real workspace", () => {
     expect(folderRows(row).map(({ reason, path, count }) => ({ reason, path, count }))).toEqual([{ reason: "checkout", path: "proj-wt", count: 2 }]);
   });
 
-  it("lists only the turn's own changes on the first turn of a workspace made just before it started", async ({ skip }) => {
-    // Paseo makes a worktree workspace and starts its first turn within the same second.
+  it("lists only the turn's own changes on the first turn of a new worktree, also when its checkout began before the slack", async () => {
+    // Paseo adds the worktree, creates the agent and starts the first turn. The whole takes about a second,
+    // so the slack before the start can begin in the middle of the checkout.
     const { root, write } = workspace();
     write(".git", "gitdir: ../repo/.git/worktrees/wt");
-    for (let index = 0; index < 20; index++) write(`data/page-${index}.pdf`);
+    for (let index = 0; index < 20; index++) write(`docs/early-${index}.pdf`);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    for (let index = 0; index < 20; index++) write(`services/late-${index}.pdf`);
     write("notes.pdf");
-    skip(folderBirthtime(statSync(root)) === null, "this filesystem gives no folder birth times");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const agentCreatedAt = Date.now();
+    await new Promise((resolve) => setTimeout(resolve, 500));
     const row = await turn(root, () => {
       write("report.pdf");
       write("notes.pdf", "%PDF-1.4 edited");
-    });
+    }, agentCreatedAt);
     expect(row!.version).toBe(1);
     expect(row!.data.files.map(({ path, status }) => [path, status])).toEqual([["notes.pdf", "changed"], ["report.pdf", "new"]]);
   });
@@ -208,7 +213,7 @@ describe("scans taken for turns", () => {
       return result;
     };
     const service = createTurnDocs({ scan, enabled: async () => true, log: () => {} });
-    const host: TurnDocsHost = { resolveRoot: async () => root, append: async () => {} };
+    const host: TurnDocsHost = { resolveRoot: async () => root, agentCreatedAt: async () => null, append: async () => {} };
     const others = { ...agent, id: "agent-2" };
     service.turnStarted({ agent, turnId: "t1" }, host);
     service.turnStarted({ agent: others, turnId: "t2" }, host);

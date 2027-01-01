@@ -1,7 +1,7 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { PluginHookAgent, PluginTurnOutcome } from "@getpaseo/plugin/server";
-import { baselineAt, changedDuringTurn, groupChanges, TURN_WINDOW_SLACK_MS, turnDocsRow, type Baseline, type ScannedFile, type ScannedWorkspace, type TurnDocsRow } from "../shared/turn-docs";
+import { baselineAt, changedDuringTurn, groupChanges, TURN_WINDOW_SLACK_MS, turnDocsRow, turnWindowFrom, type Baseline, type ScannedFile, type ScannedWorkspace, type TurnDocsRow } from "../shared/turn-docs";
 
 // Only the fields read here: SDK 0.16.0 added agent.background and agent.metadata and dropped turn_ended.timeline.
 type TurnAgent = Pick<PluginHookAgent, "id" | "workspaceId">;
@@ -11,6 +11,8 @@ type TurnEnded = { agent: TurnAgent; turnId: string | null; outcome: PluginTurnO
 // The daemon side of a hook call; the hook context carries the Paseo API.
 export interface TurnDocsHost {
   resolveRoot(workspaceId: string): Promise<string>;
+  // Epoch milliseconds, null when the daemon does not say.
+  agentCreatedAt(agentId: string): Promise<number | null>;
   append(agentId: string, row: TurnDocsRow): Promise<unknown>;
 }
 
@@ -25,6 +27,8 @@ export interface TurnDocsDeps {
 interface Turn {
   startedAt: number;
   workspaceId: string;
+  // When the window opens (turnWindowFrom).
+  from: Promise<number>;
   root: Promise<string>;
   baseline: Promise<Baseline | null>;
 }
@@ -42,15 +46,17 @@ export function createTurnDocs(deps: TurnDocsDeps) {
       if (!agent.workspaceId) return;
       const workspaceId = agent.workspaceId;
       const root = host.resolveRoot(workspaceId);
-      // The baseline tells new from changed. It leaves out what changed from the slack before startedAt on,
+      // Asked alongside the scan, which must not wait for it.
+      const from = host.agentCreatedAt(agent.id).catch(() => null).then((createdAt) => turnWindowFrom(startedAt, createdAt));
+      // The baseline tells new from changed. It leaves out what changed once the turn's window opened,
       // so a file the agent wrote before the scan reached it is judged by the end scan alone. No scan when
       // the setting is off. A scan begun within the slack before startedAt is reused, so turns starting
       // together share a walk, and it still holds every folder made before that.
       const baseline = root
-        .then(async (dir): Promise<Baseline | null> => ((await deps.enabled()) ? baselineAt(await deps.scan(dir, startedAt - TURN_WINDOW_SLACK_MS), startedAt) : null))
+        .then(async (dir): Promise<Baseline | null> => ((await deps.enabled()) ? baselineAt(await deps.scan(dir, startedAt - TURN_WINDOW_SLACK_MS), await from) : null))
         .catch(() => null);
       root.catch(() => undefined);
-      turns.set(agent.id, { startedAt, workspaceId, root, baseline });
+      turns.set(agent.id, { startedAt, workspaceId, from, root, baseline });
     },
 
     async turnEnded({ agent, turnId, outcome }: TurnEnded, host: TurnDocsHost): Promise<TurnDocsRow | null> {
@@ -60,10 +66,10 @@ export function createTurnDocs(deps: TurnDocsDeps) {
       if (!turn || !(await deps.enabled())) return null;
       const began = now();
       const root = await turn.root;
-      const [baseline, after] = await Promise.all([turn.baseline, deps.scan(root)]);
-      const candidates = after.entries.filter((entry) => entry.changedMs >= turn.startedAt - TURN_WINDOW_SLACK_MS);
-      const changed = changedDuringTurn(baseline?.complete ? candidates : await withBirthtimes(root, candidates), baseline, turn.startedAt);
-      const { files, groups } = groupChanges(changed, after, baseline, turn.startedAt);
+      const [from, baseline, after] = await Promise.all([turn.from, turn.baseline, deps.scan(root)]);
+      const candidates = after.entries.filter((entry) => entry.changedMs >= from);
+      const changed = changedDuringTurn(baseline?.complete ? candidates : await withBirthtimes(root, candidates), baseline, from);
+      const { files, groups } = groupChanges(changed, after, baseline, from);
       const row = turnDocsRow({
         workspaceId: turn.workspaceId,
         turnId,
