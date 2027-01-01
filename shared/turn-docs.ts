@@ -61,7 +61,7 @@ export interface ScannedFile {
 }
 
 export interface ScannedFolders {
-  // Folder birth times, null where the filesystem has none. The workspace folder itself is "".
+  // Folder birth times, null where the filesystem has none.
   dirs: ReadonlyMap<string, number | null>;
   repos: ReadonlySet<string>;
 }
@@ -79,15 +79,19 @@ export interface ScannedWorkspace extends ScannedFolders {
   complete: boolean;
 }
 
+// When the turn's window opens: the slack before startedAt, but never before the agent was created, as the
+// agent cannot have made anything earlier. Paseo adds a new worktree, creates the agent and starts its first
+// turn within about a second, so the slack alone would take in the end of the checkout. Nothing older than
+// this is ever listed, whatever the start scan saw. A null agentCreatedAt (unknown) leaves the slack whole.
+export function turnWindowFrom(startedAt: number, agentCreatedAt: number | null): number {
+  return Math.max(startedAt - TURN_WINDOW_SLACK_MS, agentCreatedAt ?? Number.NEGATIVE_INFINITY);
+}
+
 // The hook reaches the plugin a little after the turn really starts, so the scan can already hold what the
-// agent made in that first moment. Files changed and folders born within the slack before startedAt are
+// agent made in that first moment. Files changed and folders born from `from` (turnWindowFrom) on are
 // left out and judged by the end scan alone: such a file is new, and such a folder (an early git worktree
 // add) is new, which folds its new files. A folder with no trusted birth time stays, as it cannot be placed.
-// The exception is a workspace folder born within the slack: Paseo makes a new worktree workspace and starts
-// its first turn in the same second, so the whole checkout lands there. What the scan holds then came with
-// the workspace, so all of it is the baseline; only a file the agent wrote before the scan reached it is missed.
-export function baselineAt({ entries, complete, dirs }: ScannedWorkspace, startedAt: number): Baseline {
-  const from = workspaceBornAt(dirs, startedAt) ? Number.POSITIVE_INFINITY : startedAt - TURN_WINDOW_SLACK_MS;
+export function baselineAt({ entries, complete, dirs }: ScannedWorkspace, from: number): Baseline {
   return {
     revisions: new Map(entries.filter((entry) => entry.changedMs < from).map((entry) => [entry.path, entry.revision])),
     dirs: new Set([...dirs].filter(([, born]) => born === null || born < from).map(([dir]) => dir)),
@@ -95,15 +99,9 @@ export function baselineAt({ entries, complete, dirs }: ScannedWorkspace, starte
   };
 }
 
-function workspaceBornAt(dirs: ScannedFolders["dirs"], startedAt: number): boolean {
-  const born = dirs.get("");
-  return born != null && born >= startedAt - TURN_WINDOW_SLACK_MS;
-}
-
 // Files whose content changed during the turn, newest first. A file that was in the baseline
 // with the same revision is skipped, so the slack never reports an untouched file.
-export function changedDuringTurn(after: readonly ScannedFile[], baseline: Baseline | null, startedAt: number): TurnDocsFile[] {
-  const from = startedAt - TURN_WINDOW_SLACK_MS;
+export function changedDuringTurn(after: readonly ScannedFile[], baseline: Baseline | null, from: number): TurnDocsFile[] {
   return after
     .filter((file) => file.changedMs >= from && baseline?.revisions.get(file.path) !== file.revision)
     .sort((a, b) => b.changedMs - a.changedMs || a.path.localeCompare(b.path))
@@ -121,9 +119,8 @@ export function groupChanges(
   files: readonly TurnDocsFile[],
   after: ScannedFolders,
   baseline: Baseline | null,
-  startedAt: number,
+  from: number,
 ): { files: TurnDocsFile[]; groups: TurnDocsGroup[] } {
-  const from = startedAt - TURN_WINDOW_SLACK_MS;
   const memo = new Map<string, "checkout" | "folder" | null>();
   // A complete baseline lists every folder that existed, so one deleted and made again during the turn
   // (rm -rf out, then a build) is not new. Only without one does a birth time inside the turn decide.

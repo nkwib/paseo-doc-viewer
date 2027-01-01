@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The first card in a new worktree workspace no longer marks the repository's existing documents as New. When you start an agent in a new Git worktree (a separate working copy of the repository), Paseo asks Git to write all the repository's files to a new folder. It then creates the agent and starts its first turn. The whole process takes a second or two. The card counts files written in the second before a turn starts because the agent may write a file before the viewer detects the start of the turn. If Git wrote files during that second, the card could count them and report "183 documents changed while this turn ran" even when the agent hadn't changed any documents. The files themselves were never affected. The card now ignores anything written before the agent was created, no matter how long Git took to write the files. It still lists every document written or edited during the turn.
+
 ## 0.8.1 (2026-12-23)
 
 The new worktree fix comes from [#26](https://github.com/nkwib/paseo-doc-viewer/pull/26) by [@HcaZreJ](https://github.com/HcaZreJ), and the filter chips fix from [#28](https://github.com/nkwib/paseo-doc-viewer/pull/28) by [@miirasol](https://github.com/miirasol). Thank you.

@@ -123,6 +123,10 @@ export default function contribute(server: PluginServerContext) {
 function turnDocsHost(paseo: PluginHandlerContext["paseo"]): TurnDocsHost {
   return {
     resolveRoot: (workspaceId) => workspaceRoot(paseo, workspaceId),
+    agentCreatedAt: async (agentId) => {
+      const createdAt = Date.parse((await paseo.agents.ref(agentId).refresh())?.agent.createdAt ?? "");
+      return Number.isNaN(createdAt) ? null : createdAt;
+    },
     append: (agentId, row) => paseo.agents.ref(agentId).timeline.append(row),
   };
 }
